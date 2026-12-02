@@ -80,7 +80,15 @@ export function criarTabuleiro(el, { onChange, onSubmit, onTile }) {
     for (const ev of (evs.length ? evs : [e])) tocar(tileEm(ev.clientX, ev.clientY));
   });
   el.addEventListener('pointerup', fim);
-  el.addEventListener('pointercancel', fim);
+  // Toque interrompido pelo sistema (notificação, ligação, gesto da tela...): descarta o traço,
+  // em vez de enviar o pedaço que já estava marcado como se fosse uma palavra
+  el.addEventListener('pointercancel', () => {
+    if (!ativo) return;
+    ativo = false; path = [];
+    linha.setAttribute('points', '');
+    tiles.forEach(t => t.classList.remove('on', 'ultimo'));
+    onChange('');
+  });
   el.addEventListener('contextmenu', e => e.preventDefault());
 
   return {

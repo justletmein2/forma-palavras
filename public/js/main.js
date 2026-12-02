@@ -892,7 +892,11 @@ function acabouTempo() {
 // =====================================================================
 function dadosDaRodada() {
   if (S.modo !== 'online') return [{ id: 'eu', name: P.tag, look: P.look, palavras: [...S.achadas.keys()] }];
-  const js = jogadoresDaRodada().map(p => ({ id: p.id, name: p.name, look: p.look, palavras: Object.keys(p.words || {}) }));
+  // Proteção: só entra na recapitulação palavra que dá pra formar NESTE quadro (com as regras da sala).
+  // Se sobrar alguma palavra velha de outra partida no banco, ela não aparece.
+  const validas = dictReady() && S.grid ? resolver(S.grid, S.family, S.semVerbos, S.min5 ? 5 : 3) : null;
+  const filtra = ws => validas ? ws.filter(w => validas.has(w)) : ws;
+  const js = jogadoresDaRodada().map(p => ({ id: p.id, name: p.name, look: p.look, palavras: filtra(Object.keys(p.words || {})) }));
   const eu = js.find(p => p.id === net.meuId());
   if (eu) eu.palavras = [...new Set([...eu.palavras, ...S.achadas.keys()])];
   else if (!S.espectador) js.push({ id: net.meuId(), name: P.tag, look: P.look, palavras: [...S.achadas.keys()] });

@@ -14,3 +14,12 @@ Fica de fora (continua valendo): palavras que também são substantivo/adjetivo 
 
 `verbos_base.py` é o primeiro passo (verbo-only); as regras extras e as listas manuais
 estão descritas acima. Ajustes finos: edite public/verbos.txt direto (uma palavra por linha).
+
+## Verbos que faltavam no MorphoBr (dez/2026)
+
+Verbos mais novos (renderizar, formatar, recadastrar, zerar, reconectar, equalizar...) não estão no
+léxico, então as conjugações passavam. Regra extra: para cada infinitivo (-ar/-er/-ir) do palavras.txt,
+gera as conjugações regulares (menos os particípios, que continuam valendo como adjetivo) e entram as
+que existem no palavras.txt e não são substantivo/adjetivo no MorphoBr. Tirados à mão os falsos
+positivos (infarte, disso, entre, servais, sample...) e as formas em -ares/-eres/-ires que parecem
+plural de substantivo (só entram se o verbo tem várias outras conjugações no dicionário). +620 formas.
