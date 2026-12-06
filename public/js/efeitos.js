@@ -7,6 +7,7 @@ export const PODERES = {
   gosma: { nome: 'Gosma', icone: '🧪', desc: 'Cobre o quadro de gosma: tem que limpar com o dedo' },
   carmela: { nome: 'Carmela agitada', icone: '🐶', desc: 'A Carmela mastiga 10 letras por uns 10 segundos' },
   dracula: { nome: 'Drácula', icone: '🦇', desc: 'Uma nuvem de morcegos voa na frente das letras' },
+  apagao: { nome: 'Apagão', icone: '🔦', desc: 'Apaga a luz: só dá pra ver as letras perto do dedo' },
 };
 export const TIPOS = Object.keys(PODERES);
 
@@ -187,7 +188,35 @@ export function criarEfeitos(wrap, tab) {
     depois(tirar, 7700);
   }
 
-  const EFEITOS = { gelo, gosma, carmela, dracula };
+  // 5) Apagão: tudo escuro; o dedo vira lanterna (dá pra continuar jogando)
+  function apagao() {
+    const d = camada('fx-apagao');
+    const aviso = camada('fx-aviso-solto fx-aviso-escuro'); aviso.textContent = '🔦 Apagão! O dedo é a lanterna';
+    const b0 = wrap.getBoundingClientRect();
+    let x = b0.width / 2, y = b0.height / 2, aceso = false;
+    const pinta = () => {
+      d.style.setProperty('--x', x + 'px'); d.style.setProperty('--y', y + 'px');
+      d.style.setProperty('--r', (aceso ? b0.width * 0.27 : b0.width * 0.11) + 'px');
+    };
+    const mexe = e => { const b = wrap.getBoundingClientRect(); x = e.clientX - b.left; y = e.clientY - b.top; pinta(); };
+    const desce = e => { aceso = true; mexe(e); };
+    const sobe = () => { aceso = false; pinta(); };
+    const opc = { capture: true, passive: true };
+    wrap.addEventListener('pointerdown', desce, opc); wrap.addEventListener('pointermove', mexe, opc);
+    window.addEventListener('pointerup', sobe, opc); window.addEventListener('pointercancel', sobe, opc);
+    pinta();
+    const tirar = () => {
+      wrap.removeEventListener('pointerdown', desce, opc); wrap.removeEventListener('pointermove', mexe, opc);
+      window.removeEventListener('pointerup', sobe, opc); window.removeEventListener('pointercancel', sobe, opc);
+      d.remove(); aviso.remove(); limpezas.delete(tirar);
+    };
+    limpezas.add(tirar);
+    depois(() => aviso.classList.add('some'), 2200);
+    depois(() => d.classList.add('indo'), 12000); // a luz volta
+    depois(tirar, 12800);
+  }
+
+  const EFEITOS = { gelo, gosma, carmela, dracula, apagao };
   return {
     aplicar(tipo) { (EFEITOS[tipo] || dracula)(); },
     limpar() {
