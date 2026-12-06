@@ -16,7 +16,7 @@ const GRACA_RECAP = 2500; // espera as últimas palavras chegarem antes de recap
 const S = {
   modo: null,            // 'solo' | 'online'
   code: null, meta: null, players: {}, sairSala: null,
-  round: -1, grid: '', startAt: 0, dur: DURACAO, family: false, semVerbos: false, min5: false, semDicas: false,
+  round: -1, grid: '', startAt: 0, dur: DURACAO, family: false, semVerbos: false, minLetras: 0, semDicas: false,
   achadas: new Map(),    // plain -> pontos base
   score: 0, fase: 'inicio', // inicio | sala | contagem | jogando | espera | recap | fim
   ultimaContagem: null,
@@ -457,7 +457,7 @@ const meuPublico = () => ({ name: P.tag, look: P.look, lvl: nivel() });
 
 $('btnSolo').onclick = async () => {
   if (precisaTag()) return;
-  S.modo = 'solo'; S.family = false; S.semVerbos = false; S.min5 = false; S.semDicas = false; S.players = {};
+  S.modo = 'solo'; S.family = false; S.semVerbos = false; S.minLetras = 0; S.semDicas = false; S.players = {};
   await garantirDicionario();
   novaRodadaSolo();
 };
@@ -578,18 +578,25 @@ function desenharSala() {
   $('chkAtrapalhar').checked = !!S.meta.atrapalhar;
   $('chkAtrapalhar').disabled = !host;
   $('chkSemVerbos').checked = !!S.meta.semVerbos;
-  $('chkMin5').checked = !!S.meta.min5;
+  const minL = minLetrasDe(S.meta);
+  $('chkMin5').checked = minL > 0;
+  $('reguaMin').hidden = !minL;
+  if (document.activeElement !== $('rangeMin')) $('rangeMin').value = minL || 5;
+  $('rangeMin').disabled = !host;
+  $('txtMin').textContent = textoMin(minL || 5);
   $('chkDicas').checked = !S.meta.semDicas;
   $('chkDicas').disabled = !host;
   $('chkMin5').disabled = !host;
   $('chkSemVerbos').disabled = !host;
   if (S.meta.semVerbos) loadVerbos().catch(() => {}); // já vai baixando a lista enquanto espera
-  $('opcoesHost').hidden = !host && !S.meta.family && !S.meta.atrapalhar && !S.meta.semVerbos && !S.meta.min5 && !S.meta.semDicas;
+  $('opcoesHost').hidden = !host && !S.meta.family && !S.meta.atrapalhar && !S.meta.semVerbos && !minL && !S.meta.semDicas;
 }
 $('chkFamilia').onchange = () => { if (souHost()) net.atualizarMeta(S.code, { family: $('chkFamilia').checked }); };
 $('chkAtrapalhar').onchange = () => { if (souHost()) net.atualizarMeta(S.code, { atrapalhar: $('chkAtrapalhar').checked }); };
 $('chkSemVerbos').onchange = () => { if (souHost()) net.atualizarMeta(S.code, { semVerbos: $('chkSemVerbos').checked }); };
-$('chkMin5').onchange = () => { if (souHost()) net.atualizarMeta(S.code, { min5: $('chkMin5').checked }); };
+$('chkMin5').onchange = () => { if (souHost()) net.atualizarMeta(S.code, { min5: null, minLetras: $('chkMin5').checked ? +$('rangeMin').value || 5 : 0 }); };
+$('rangeMin').oninput = () => { $('txtMin').textContent = textoMin(+$('rangeMin').value); };
+$('rangeMin').onchange = () => { if (souHost()) net.atualizarMeta(S.code, { min5: null, minLetras: +$('rangeMin').value }); };
 $('chkDicas').onchange = () => { if (souHost()) net.atualizarMeta(S.code, { semDicas: !$('chkDicas').checked }); };
 
 $('btnCompartilhar').onclick = async () => {
@@ -609,9 +616,9 @@ async function comecarOnline() {
   if (!souHost()) return;
   await garantirDicionario();
   await net.atualizarMeta(S.code, {
-    status: 'playing', grid: gerarGrade(Date.now(), S.meta.min5 ? 5 : 3), round: (S.meta.round || 0) + 1,
+    status: 'playing', grid: gerarGrade(Date.now(), minLetrasDe(S.meta) || 3), round: (S.meta.round || 0) + 1,
     startAt: net.agora() + 4200, dur: DURACAO, family: !!S.meta.family, recap: null,
-    atrapalhar: !!S.meta.atrapalhar, poder: null, semVerbos: !!S.meta.semVerbos, min5: !!S.meta.min5, semDicas: !!S.meta.semDicas,
+    atrapalhar: !!S.meta.atrapalhar, poder: null, semVerbos: !!S.meta.semVerbos, minLetras: minLetrasDe(S.meta), semDicas: !!S.meta.semDicas,
   });
 }
 $('btnComecar').onclick = comecarOnline;
@@ -737,12 +744,12 @@ async function iniciarRodada(m) {
     round: m.round, grid: m.grid, startAt: m.startAt, dur: m.dur || DURACAO, family: !!m.family,
     achadas: new Map(), score: 0, fase: 'contagem', ultimaContagem: null, recap: null, passoAtual: -1, ganhos: null,
     possiveis: null, ultimaTentativa: 0, dicaPalavra: null, dicaNivel: 0,
-    atrapalhar: !!m.atrapalhar, semVerbos: !!m.semVerbos, min5: !!m.min5, semDicas: !!m.semDicas, ataquesVistos: new Set(), poderVisto: null, concedido: null, espectador,
+    atrapalhar: !!m.atrapalhar, semVerbos: !!m.semVerbos, minLetras: minLetrasDe(m), semDicas: !!m.semDicas, ataquesVistos: new Set(), poderVisto: null, concedido: null, espectador,
   });
   fx.limpar(); fecharEscolha();
   if (S.semVerbos) loadVerbos().catch(() => toast('Não consegui baixar a lista de verbos. Verifique a internet.', 4000));
-  $('seloSemVerbos').hidden = !S.semVerbos && !S.min5 && !S.semDicas;
-  $('seloSemVerbos').textContent = [S.semVerbos && '🚫 Sem verbos', S.min5 && '🐘 Só 5+ letras', S.semDicas && '🙈 Sem dicas'].filter(Boolean).join(' · ');
+  $('seloSemVerbos').hidden = !S.semVerbos && !S.minLetras && !S.semDicas;
+  $('seloSemVerbos').textContent = [S.semVerbos && '🚫 Sem verbos', S.minLetras && (S.minLetras >= 10 ? '🦕' : '🐘') + ` Só ${S.minLetras}+ letras`, S.semDicas && '🙈 Sem dicas'].filter(Boolean).join(' · ');
   $('achadas').innerHTML = '';
   if (salvo) {
     // recupera o que já tinha achado
@@ -795,9 +802,9 @@ function enviarPalavra(letras, caminho) {
   S.ultimaTentativa = agora();
   if (letras.length < 3) { if (letras.length === 2) { bolha(letras, 'erro'); som.sfx('bad'); } return; }
   const plain = semAcento(letras.toLowerCase());
-  const r = lookup(plain, S.family, S.semVerbos, S.min5 ? 5 : 3);
+  const r = lookup(plain, S.family, S.semVerbos, S.minLetras || 3);
   if (!r) { bolha(letras, 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); return; }
-  if (r.blocked === 'curta') { bolha('🐘 ' + r.word.toUpperCase(), 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast('Nessa rodada só valem palavras com 5 letras ou mais!'); return; }
+  if (r.blocked === 'curta') { bolha('🐘 ' + r.word.toUpperCase(), 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast(`Nessa rodada só valem palavras com ${S.minLetras} letras ou mais!`); return; }
   if (r.blocked === 'verbo') { bolha('🚫 ' + r.word.toUpperCase(), 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast('Rodada sem verbos: essa é verbo!'); return; }
   if (r.blocked) { bolha('🙈 ' + letras, 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast('No modo família essa não vale!'); return; }
   if (S.achadas.has(r.plain)) { bolha(r.word.toUpperCase() + ' já foi!', 'rep'); tab.piscar(caminho, 'rep'); som.sfx('repeat'); return; }
@@ -843,7 +850,7 @@ function tique() {
     if (!dictReady() || (S.semVerbos && !verbosReady())) return;
     S.fase = 'jogando';
     // todas as palavras do quadro, da menor pra maior (e das mais conhecidas primeiro), pras dicas
-    S.possiveis = [...resolver(S.grid, S.family, S.semVerbos, S.min5 ? 5 : 3)].sort((a, b) => a.length - b.length || raridade(a) - raridade(b));
+    S.possiveis = [...resolver(S.grid, S.family, S.semVerbos, S.minLetras || 3)].sort((a, b) => a.length - b.length || raridade(a) - raridade(b));
     S.ultimaTentativa = t; S.dicaPalavra = null; S.dicaNivel = 0; tab.dica([]);
     const c = $('contagem'); c.textContent = 'JÁ!'; som.sfx('count', 1);
     setTimeout(() => { c.hidden = true; }, 500);
@@ -890,11 +897,15 @@ function acabouTempo() {
 // =====================================================================
 // RECAPITULAÇÃO
 // =====================================================================
+// Mínimo de letras da sala: 0 = desligado. Salas antigas guardavam só "min5" (sim/não).
+function minLetrasDe(m) { return m?.minLetras || (m?.min5 ? 5 : 0); }
+function textoMin(n) { return n >= 10 ? `(só valem palavras GIGANTES, com ${n} letras ou mais 😱)` : `(só valem palavras com ${n} letras ou mais)`; }
+
 function dadosDaRodada() {
   if (S.modo !== 'online') return [{ id: 'eu', name: P.tag, look: P.look, palavras: [...S.achadas.keys()] }];
   // Proteção: só entra na recapitulação palavra que dá pra formar NESTE quadro (com as regras da sala).
   // Se sobrar alguma palavra velha de outra partida no banco, ela não aparece.
-  const validas = dictReady() && S.grid ? resolver(S.grid, S.family, S.semVerbos, S.min5 ? 5 : 3) : null;
+  const validas = dictReady() && S.grid ? resolver(S.grid, S.family, S.semVerbos, S.minLetras || 3) : null;
   const filtra = ws => validas ? ws.filter(w => validas.has(w)) : ws;
   const js = jogadoresDaRodada().map(p => ({ id: p.id, name: p.name, look: p.look, palavras: filtra(Object.keys(p.words || {})) }));
   const eu = js.find(p => p.id === net.meuId());
@@ -906,7 +917,7 @@ function dadosDaRodada() {
 // A maior palavra que dava pra formar (empate: a mais conhecida)
 function maiorPossivel() {
   if (!dictReady() || !S.grid) return null;
-  const ws = [...resolver(S.grid, S.family, S.semVerbos, S.min5 ? 5 : 3)];
+  const ws = [...resolver(S.grid, S.family, S.semVerbos, S.minLetras || 3)];
   ws.sort((a, b) => b.length - a.length || raridade(a) - raridade(b));
   return ws[0] || null;
 }
@@ -1231,7 +1242,7 @@ function desenharFim() {
   }).join('');
 
   if (dictReady() && S.grid) {
-    const todas = [...resolver(S.grid, S.family, S.semVerbos, S.min5 ? 5 : 3)].filter(w => !R.quem.has(w));
+    const todas = [...resolver(S.grid, S.family, S.semVerbos, S.minLetras || 3)].filter(w => !R.quem.has(w));
     todas.sort((a, b) => (raridade(a) < 60000 ? 0 : 1) - (raridade(b) < 60000 ? 0 : 1) || b.length - a.length || raridade(a) - raridade(b));
     $('escondidas').innerHTML = todas.slice(0, 18).map(w => `<span class="palavra" data-w="${esc(w)}" role="button" tabindex="0">${esc(exibir(w))}<sup>+${pontos(w.length)}</sup></span>`).join('')
       || '<small>Vocês acharam tudo! 🤯</small>';

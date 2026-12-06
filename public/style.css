@@ -111,6 +111,10 @@ input:focus { border-color: var(--roxo); }
 .chave input:checked + .trilho { background: var(--verde); }
 .chave input:checked + .trilho::after { left: 25px; }
 .chave input:disabled ~ * { opacity: .6; }
+.regua { margin: -4px 0 6px 62px; }
+.regua input[type=range] { width: 100%; accent-color: var(--verde); height: 28px; }
+.regua input:disabled { opacity: .6; }
+.regua-marcas { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #8b7fb8; margin-top: -2px; }
 
 /* jogo */
 #telaJogo { gap: 10px; padding-top: max(10px, env(safe-area-inset-top)); }

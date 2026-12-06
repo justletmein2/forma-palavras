@@ -144,11 +144,41 @@ export function resolver(grid, family = false, semVerbos = false, minLetras = 3)
 
 // Gera várias grades e fica com a mais "rica" (mais palavras de uso comum).
 // minLetras > 3 (modo palavras grandes): testa mais quadros e só conta as palavras que valem
+// Palavras gigantes (10+ letras) quase nunca aparecem num quadro sorteado ao acaso:
+// nesse caso o quadro já nasce com 2 ou 3 delas "plantadas" e o resto é sorteado.
+const gigantes = new Map();
+function candidatasGigantes(m) {
+  if (!gigantes.has(m)) gigantes.set(m, [...display.keys()].filter(w => w.length >= m && w.length <= m + 2 && /^[a-z]+$/.test(w)
+    && !palavroes.has(w) && (rank.get(w) ?? 1e9) < 120000));
+  return gigantes.get(m);
+}
+function plantar(rand, g, w) { // tenta encaixar w num caminho de casas vizinhas (pode reaproveitar letra igual)
+  const usado = new Set();
+  const vai = (i, k) => {
+    if (usado.has(i) || (g[i] && g[i] !== w[k])) return null;
+    usado.add(i);
+    if (k === w.length - 1) return [i];
+    const viz = [...VIZ[i]].sort(() => rand() - 0.5);
+    for (const j of viz) { const r = vai(j, k + 1); if (r) return [i, ...r]; }
+    usado.delete(i); return null;
+  };
+  const ini = [...Array(36).keys()].sort(() => rand() - 0.5);
+  for (const i of ini) { const cam = vai(i, 0); if (cam) { cam.forEach((c, k) => g[c] = w[k]); return true; } }
+  return false;
+}
+function gradePlantada(rand, m) {
+  const lista = candidatasGigantes(m), g = Array(36).fill('');
+  if (!lista.length) return gradeAleatoria(rand);
+  for (let n = 0, tent = 0; n < 3 && tent < 12; tent++) if (plantar(rand, g, lista[Math.floor(rand() * lista.length)])) n++;
+  const resto = gradeAleatoria(rand).toLowerCase();
+  return g.map((l, i) => l || resto[i]).join('').toUpperCase();
+}
+
 export function gerarGrade(seed = Date.now(), minLetras = 3) {
   const rand = rng(seed);
   let melhor = null, melhorNota = -1;
   for (let t = 0; t < (minLetras > 3 ? 40 : 14); t++) {
-    const g = gradeAleatoria(rand);
+    const g = minLetras >= 10 ? gradePlantada(rand, minLetras) : gradeAleatoria(rand);
     const ws = resolver(g, true, false, minLetras);
     let nota = 0;
     for (const w of ws) if (rank.get(w) < 60000) nota += 1 + w.length / 4;

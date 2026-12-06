@@ -104,7 +104,7 @@
       <li>Enquanto o dedo estiver na tela é uma palavra só. Soltou, o jogo confere.</li>
       <li>Voltou o dedo pra letra anterior? A última letra é desfeita.</li>
       <li>Sem verbos: palavras que são só verbo não valem na rodada.</li>
-      <li>Palavras grandes: só valem palavras com 5 letras ou mais.</li>
+      <li>Palavras grandes: o anfitrião escolhe o mínimo de letras (de 5 a 13). Acima de 10, o quadro já vem com palavras gigantes escondidas.</li>
       <li>Modo Atrapalhar: depois de 1 minuto, a cada 30 segundos quem estiver em último escolhe alguém pra atrapalhar.</li>
       <li>Travou? Depois de uns segundos sem tentar nada aparece uma dica da menor palavra que falta (o anfitrião pode desligar as dicas na sala).</li>
       <li>Palavra que só <b>você</b> achou vale o <b>dobro</b>!</li>
@@ -176,8 +176,12 @@
     <label class="chave">
       <input type="checkbox" id="chkMin5">
       <span class="trilho"></span>
-      <span>Palavras grandes 🐘 <small>(só valem palavras com 5 letras ou mais)</small></span>
+      <span>Palavras grandes 🐘 <small id="txtMin">(só valem palavras com 5 letras ou mais)</small></span>
     </label>
+    <div class="regua" id="reguaMin" hidden>
+      <input type="range" id="rangeMin" min="5" max="13" step="1" value="5">
+      <div class="regua-marcas"><span>5</span><span>7</span><span>9</span><span>11</span><span>13 🦕</span></div>
+    </div>
     <label class="chave">
       <input type="checkbox" id="chkDicas" checked>
       <span class="trilho"></span>

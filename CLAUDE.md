@@ -54,3 +54,11 @@
   "Range" pra pular pro meio — o GitHub Pages aceita, o `python3 -m http.server` não: teste com
   `python3 -m RangeHTTPServer`).
 - Pra trocar a música: gere o arquivo com o mesmo formato (acelerações já gravadas) e substitua.
+
+## Palavras grandes (mínimo de letras)
+
+- `meta.minLetras` (0 = desligado, ou 5 a 13), escolhido pelo anfitrião numa régua que aparece quando a chave liga.
+  Salas antigas tinham `meta.min5` (sim/não): `minLetrasDe()` em main.js entende os dois.
+- Com 10+ letras, um quadro sorteado ao acaso quase não tem palavras: `gerarGrade` usa `gradePlantada`
+  (dict.js), que encaixa 2–3 palavras gigantes conhecidas em caminhos de casas vizinhas e sorteia o resto.
+  Medido: com 13 letras, 3 a 16 palavras possíveis por quadro.
