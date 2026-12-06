@@ -304,6 +304,12 @@ export function avatarSVG(look = {}, tam = 64, opts = {}) {
   return `<svg class="boneco av-${t}" viewBox="0 0 100 100" width="${tam}" height="${tam}" role="img" aria-label="avatar">${s.join('')}</svg>`;
 }
 
+// Só o fundo (cor + desenho), pra quem mostra o boneco por cima de um fundo próprio (ex.: o portal)
+export function fundoSVG(look = {}, tam = 100) {
+  const L = { ...BASE, ...normalizar(look) }, k = 'f' + (++uid);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${tam}" height="${tam}"><defs><clipPath id="${k}c"><circle cx="50" cy="50" r="50"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="${pega('fundo', L.fundo).cor}"/><g clip-path="url(#${k}c)">${padraoFundo(L.fundo)}</g></svg>`;
+}
+
 // ---------- bichinhos (desenho de antes; gato e passarinho ganham só a borda de figurinha) ----------
 function desenharBichoCompleto(L, roupa, cab) {
   const esc = '#2b1d5c', s = [desenharBicho(L, roupa)];
