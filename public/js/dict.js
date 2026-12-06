@@ -144,7 +144,7 @@ export function resolver(grid, family = false, semVerbos = false, minLetras = 3)
 
 // Gera várias grades e fica com a mais "rica" (mais palavras de uso comum).
 // minLetras > 3 (modo palavras grandes): testa mais quadros e só conta as palavras que valem
-// Palavras gigantes (10+ letras) quase nunca aparecem num quadro sorteado ao acaso:
+// Palavras gigantes (11+ letras) quase nunca aparecem num quadro sorteado ao acaso:
 // nesse caso o quadro já nasce com 2 ou 3 delas "plantadas" e o resto é sorteado.
 const gigantes = new Map();
 function candidatasGigantes(m) {
@@ -178,7 +178,7 @@ export function gerarGrade(seed = Date.now(), minLetras = 3) {
   const rand = rng(seed);
   let melhor = null, melhorNota = -1;
   for (let t = 0; t < (minLetras > 3 ? 40 : 14); t++) {
-    const g = minLetras >= 10 ? gradePlantada(rand, minLetras) : gradeAleatoria(rand);
+    const g = minLetras >= 11 ? gradePlantada(rand, minLetras) : gradeAleatoria(rand);
     const ws = resolver(g, true, false, minLetras);
     let nota = 0;
     for (const w of ws) if (rank.get(w) < 60000) nota += 1 + w.length / 4;

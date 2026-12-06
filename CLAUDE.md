@@ -59,6 +59,6 @@
 
 - `meta.minLetras` (0 = desligado, ou 5 a 13), escolhido pelo anfitrião numa régua que aparece quando a chave liga.
   Salas antigas tinham `meta.min5` (sim/não): `minLetrasDe()` em main.js entende os dois.
-- Com 10+ letras, um quadro sorteado ao acaso quase não tem palavras: `gerarGrade` usa `gradePlantada`
+- Com 11+ letras, um quadro sorteado ao acaso quase não tem palavras: `gerarGrade` usa `gradePlantada`
   (dict.js), que encaixa 2–3 palavras gigantes conhecidas em caminhos de casas vizinhas e sorteia o resto.
   Medido: com 13 letras, 3 a 16 palavras possíveis por quadro.
