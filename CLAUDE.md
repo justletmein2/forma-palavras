@@ -62,3 +62,18 @@
 - Com 11+ letras, um quadro sorteado ao acaso quase não tem palavras: `gerarGrade` usa `gradePlantada`
   (dict.js), que encaixa 2–3 palavras gigantes conhecidas em caminhos de casas vizinhas e sorteia o resto.
   Medido: com 13 letras, 3 a 16 palavras possíveis por quadro.
+
+## Boneco v2 (branch `boneco-v2`, dez/2026)
+
+- Estilo "adesivo" (contorno escuro + borda branca de figurinha, filtro SVG) em pessoa, alien, robô, gato e passarinho.
+  Maltesinha, Carmelinha e Drácula ficam com o desenho antigo DE PROPÓSITO (pedido do Lucas).
+- Expressões só pra pessoa, alien e robô: `avatarSVG(look, tam, { expr })` com `EXPRESSOES`
+  (neutro, feliz, bravo, surpreso, triste). `darVida(el).careta(look, expr, ms)`; o portal usa a própria `careta()`.
+- Looks antigos: `normalizar()` separa o `acessorio` antigo em `pescoco` e `bochecha` (o nome `acessorio`
+  continua valendo pro rosto, porque o costas.js do Pé na Tábua lê ele). Bichinho sem `pescoco` = lencinho.
+- Partes novas: corBarba, corOlhos, corChapeu, pescoco, bochecha; cabelos ondulado, repicado, coquealto,
+  riscalado, riscameio, meiolongo, ladolongo (repartidos com pontinhas); fundos das paletas do hub.
+- Itens que liberam jogando (`ach.j_palhetada`, `j_rasante`, `j_torre`, `j_corrida`): cada jogo grava no fim
+  da partida (no `ganharXP`). NÃO estão nos TROFEUS (não mudam a platina).
+- Editor: abas `GRUPOS` (Personagem, Cabeça, Roupa, Festa) + fileira de partes; 3 favoritos no aparelho
+  (`localStorage.boneco_favoritos`, vale em todo o justletmein2.github.io).

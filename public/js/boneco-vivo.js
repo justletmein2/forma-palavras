@@ -1,5 +1,7 @@
 // Deixa o boneco "vivo" em qualquer jogo: pisca sozinho e mexe a boca enquanto fala.
 // Uso: const vivo = darVida(elementoQueTemOSvgDoBoneco); vivo.falar(1600); vivo.parar();
+// Careta (pessoa, alien e robô): vivo.careta(look, 'bravo', 1500) troca a cara por um tempo e volta.
+//   Expressões: 'feliz', 'bravo', 'surpreso', 'triste' ('neutro' volta ao normal na hora).
 // Funciona com o desenho de avatar.js (grupos .av-olhos e .av-boca).
 
 const CSS = `
@@ -19,7 +21,7 @@ function porCSS() {
 
 export function darVida(el) {
   porCSS();
-  let vivo = true, tFala = 0, tPisca = 0;
+  let vivo = true, tFala = 0, tPisca = 0, tCareta = 0;
   const piscar = () => {
     if (!vivo) return;
     el.classList.add('av-pisca');
@@ -35,6 +37,14 @@ export function darVida(el) {
       clearTimeout(tFala); tFala = setTimeout(() => el.classList.remove('av-falando'), ms);
     },
     calar() { clearTimeout(tFala); el.classList.remove('av-falando'); },
-    parar() { vivo = false; clearTimeout(tPisca); clearTimeout(tFala); },
+    async careta(look, expr = 'feliz', ms = 1500) {
+      clearTimeout(tCareta);
+      let AV; try { AV = await import('./avatar.js'); } catch { return; }
+      const svg = el.querySelector('svg'); if (!svg || !look) return;
+      const tam = svg.getAttribute('width') || 64;
+      el.innerHTML = AV.avatarSVG(look, tam, { expr });
+      if (expr !== 'neutro') tCareta = setTimeout(() => { if (vivo) el.innerHTML = AV.avatarSVG(look, tam); }, ms);
+    },
+    parar() { vivo = false; clearTimeout(tPisca); clearTimeout(tFala); clearTimeout(tCareta); },
   };
 }

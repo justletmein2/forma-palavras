@@ -2,7 +2,7 @@ import { loadDict, dictReady, loadVerbos, verbosReady, lookup, pontos, gerarGrad
 import { TROFEUS, GRAUS, trofeu, conferir, contar } from './trofeus.js';
 import { significado, paginaWiki } from './significado.js';
 import { criarTabuleiro } from './board.js';
-import { avatarSVG, comemoracaoHTML, textoFrase, CATALOGO, PARTES, partesDe, normalizar, rotuloCor, CONQUISTAS, lookPadrao, liberado, nivelDe, faixaNivel, itensNovos } from './avatar.js';
+import { avatarSVG, comemoracaoHTML, textoFrase, CATALOGO, PARTES, GRUPOS, EXPRESSOES, partesDe, normalizar, rotuloCor, CONQUISTAS, lookPadrao, liberado, nivelDe, faixaNivel, itensNovos } from './avatar.js';
 import { montarRecap, passoEm } from './recap.js';
 import * as som from './audio.js';
 import * as net from './net.js';
@@ -288,19 +288,24 @@ function abrirEditor() {
   desenharEditor();
   mostrar('telaPerfil');
 }
+let grupoAtual = 'corpo', caretaEd = 0;
 function desenharEditor() {
   const festa = abaAtual === 'comemora' || abaAtual === 'frase';
-  $('previaGrande').innerHTML = festa ? comemoracaoHTML(rascunho, 96) : avatarSVG(rascunho, 110);
+  $('previaGrande').innerHTML = festa ? comemoracaoHTML(rascunho, 96) : avatarSVG(rascunho, 110, { expr: EXPRESSOES[caretaEd] });
   $('previaGrande').classList.toggle('festa', festa);
-  // bichinho não tem pele, cabelo, barba, boca nem roupa: mostra só o que vale pra ele
+  // abas = grupos (Personagem, Cabeça, Roupa, Festa); a fileira de baixo = as partes do grupo
   const visiveis = partesDe(rascunho), bicho = rascunho.tipo !== 'pessoa';
-  const partes = PARTES.filter(([k]) => visiveis.includes(k)).map(([k, n]) => [k, bicho && k === 'corRoupa' ? rotuloCor(rascunho.tipo) : n]);
-  if (!partes.some(([k]) => k === abaAtual)) abaAtual = 'tipo';
-  $('abasPartes').innerHTML = partes.map(([k, nome]) => `<button class="aba ${k === abaAtual ? 'on' : ''}" data-k="${k}">${nome}</button>`).join('');
+  const nome = k => (bicho && k === 'corRoupa') ? rotuloCor(rascunho.tipo) : (PARTES.find(([x]) => x === k) || [k, k])[1];
+  const grupos = GRUPOS.map(([g, n, ps]) => [g, n, ps.filter(k => visiveis.includes(k) && CATALOGO[k])]).filter(([, , ps]) => ps.length);
+  if (!grupos.some(([g]) => g === grupoAtual)) grupoAtual = 'corpo';
+  const ps = grupos.find(([g]) => g === grupoAtual)[2];
+  if (!ps.includes(abaAtual)) abaAtual = ps[0];
+  $('abasPartes').innerHTML = grupos.map(([g, n]) => `<button class="aba ${g === grupoAtual ? 'on' : ''}" data-g="${g}">${n}</button>`).join('');
+  $('subPartes').innerHTML = ps.length > 1 ? ps.map(k => `<button class="aba ${k === abaAtual ? 'on' : ''}" data-k="${k}">${nome(k)}</button>`).join('') : '';
   const n = nivel();
   $('itensParte').innerHTML = CATALOGO[abaAtual].map(it => {
     const ok = liberado(it, n, P.ach);
-    const req = it.ach ? '🏆 Troféu' : `Nível ${it.lvl}`;
+    const req = it.ach ? (it.ach.startsWith('j_') ? '🎮 Jogando' : '🏆 Troféu') : `Nível ${it.lvl}`;
     return `<button class="item ${rascunho[abaAtual] === it.id ? 'on' : ''} ${ok ? '' : 'preso'}" data-id="${it.id}">
       ${ok ? '' : '<span class="cadeado">🔒</span>'}
       ${abaAtual === 'frase' ? `<span class="balao-item">${esc(it.nome)}</span>`
@@ -312,18 +317,33 @@ function desenharEditor() {
 }
 $('abasPartes').onclick = e => {
   const b = e.target.closest('.aba'); if (!b) return;
+  grupoAtual = b.dataset.g; abaAtual = ''; desenharEditor(); som.sfx('tile', 2);
+};
+$('subPartes').onclick = e => {
+  const b = e.target.closest('.aba'); if (!b) return;
   abaAtual = b.dataset.k; desenharEditor(); som.sfx('tile', 2);
-  b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  $('subPartes .on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+};
+// tocar no boneco grande mostra as caretas (pessoa, alien e robô)
+$('previaGrande').onclick = () => {
+  if (abaAtual === 'comemora' || abaAtual === 'frase') return;
+  caretaEd = (caretaEd + 1) % EXPRESSOES.length; desenharEditor();
 };
 $('itensParte').onclick = e => {
   const b = e.target.closest('.item'); if (!b) return;
   const it = CATALOGO[abaAtual].find(x => x.id === b.dataset.id);
   if (!liberado(it, nivel(), P.ach)) {
     som.sfx('bad');
-    toast(it.ach ? `🔒 ${it.nome}: troféu “${trofeu(it.ach)?.nome || it.ach}” (${(trofeu(it.ach)?.desc || CONQUISTAS[it.ach] || '').replace(/\.$/, '')})` : `🔒 ${it.nome}: chegue ao nível ${it.lvl}`);
+    toast(it.ach ? `🔒 ${it.nome}: ${trofeu(it.ach) ? `troféu “${trofeu(it.ach).nome}” (${trofeu(it.ach).desc.replace(/\.$/, '')})` : (CONQUISTAS[it.ach] || it.ach)}` : `🔒 ${it.nome}: chegue ao nível ${it.lvl}`);
     return;
   }
-  rascunho[abaAtual] = it.id; som.sfx('tile', 5); desenharEditor();
+  // trocou de personagem: bichinho começa com lencinho, gente/alien/robô sem
+  if (abaAtual === 'tipo' && it.id !== rascunho.tipo) {
+    const bichoNovo = !['pessoa', 'alien', 'robo'].includes(it.id);
+    if (bichoNovo && rascunho.pescoco === 'nada') rascunho.pescoco = 'lenco';
+    if (!bichoNovo && rascunho.pescoco === 'lenco') rascunho.pescoco = 'nada';
+  }
+  rascunho[abaAtual] = it.id; caretaEd = 0; som.sfx('tile', 5); desenharEditor();
 };
 $('btnEditar').onclick = abrirEditor;
 $('btnEditar2').onclick = abrirEditor;
@@ -404,7 +424,8 @@ $('btnVoltarPerfil').onclick = () => { mostrar('telaInicio'); };
 // O personagem e o "corpo" dele (pele, cabelo, cor do pelo, modelo do robô...) ficam.
 $('btnTirarTudo').onclick = () => {
   Object.assign(rascunho, {
-    chapeu: 'nada', acessorio: 'nada', barba: 'nada', olhos: 'normal', boca: 'sorriso',
+    chapeu: 'nada', acessorio: 'nada', barba: 'nada', olhos: 'normal', boca: 'sorriso', bochecha: 'nada', corChapeu: 'auto', corBarba: 'auto', corOlhos: 'preto',
+    pescoco: ['pessoa', 'alien', 'robo'].includes(rascunho.tipo) ? 'nada' : 'lenco',
     roupa: 'camiseta', corRoupa: CATALOGO.corRoupa[0].id, fundo: CATALOGO.fundo[0].id,
   });
   desenharEditor(); som.sfx('whoosh');
