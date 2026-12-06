@@ -31,8 +31,14 @@ export function criarTabuleiro(el, { onChange, onSubmit, onTile }) {
     onChange(path.map(i => ocultas.has(i) ? '?' : grid[i]).join(''));
   }
 
+  let giro = 0; // graus (pião): o dedo é "desgirado" pra achar a letra certa
   function tileEm(x, y) {
     const b = el.getBoundingClientRect();
+    if (giro) {
+      const cx0 = b.left + b.width / 2, cy0 = b.top + b.height / 2, a = -giro * Math.PI / 180;
+      const dx = x - cx0, dy = y - cy0;
+      x = cx0 + dx * Math.cos(a) - dy * Math.sin(a); y = cy0 + dx * Math.sin(a) + dy * Math.cos(a);
+    }
     const cel = b.width / N;
     const c = Math.floor((x - b.left) / cel), r = Math.floor((y - b.top) / cel);
     if (c < 0 || r < 0 || c >= N || r >= N) return -1;
@@ -95,6 +101,7 @@ export function criarTabuleiro(el, { onChange, onSubmit, onTile }) {
     setGrid(g) { grid = g; tiles.forEach((t, i) => { t.firstChild.textContent = g[i] || ''; }); },
     segurando() { return ativo; },
     tileEl(i) { return tiles[i]; },
+    girar(graus) { giro = ((graus % 360) + 360) % 360; el.style.setProperty('--giro', giro + 'deg'); el.classList.toggle('girado', !!giro); },
     ocultar(set) { ocultas = new Set(set); },
     cancelar() { if (ativo) { ativo = false; path = []; desenhar(); } },
     dica(idx) {

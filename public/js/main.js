@@ -881,12 +881,13 @@ function tique() {
     const resta = Math.max(0, S.startAt + S.dur * 1000 - t);
     const seg = Math.ceil(resta / 1000);
     $('barraTempo').style.transform = `scaleX(${resta / (S.dur * 1000)})`;
-    $('txtTempo').textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
-    const acabando = seg <= 10;
+    const mostra = fx.relogio(seg); // o "Relógio maluco" só muda o que aparece
+    $('txtTempo').textContent = `${Math.floor(mostra / 60)}:${String(mostra % 60).padStart(2, '0')}`;
+    const acabando = mostra <= 10;
     $('barraTempo').parentElement.classList.toggle('acabando', acabando);
     som.sincronizarPartida((t - S.startAt) / 1000);
     if (seg <= 45) som.setUrgencia(seg <= 10 ? 1.18 : 1.08); // só vale pro sintetizador (a gravada já acelera sozinha)
-    if (acabando && seg !== S.ultimaContagem && seg > 0) { S.ultimaContagem = seg; som.sfx('tick'); }
+    if (acabando && mostra !== S.ultimaContagem && mostra > 0) { S.ultimaContagem = mostra; som.sfx('tick'); }
     if (resta <= 0) { tab.dica([]); acabouTempo(); }
     else if (!S.semDicas && !S.espectador && !tab.segurando() && t - S.ultimaTentativa > ESPERA_DICA) darDica(t);
     if (S.modo === 'online' && S.atrapalhar) {

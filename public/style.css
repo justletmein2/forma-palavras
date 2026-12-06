@@ -747,3 +747,33 @@ html[data-tema="escuro"] { --papel: #262046; --tinta: #f1ecff; --escuro-txt: #2b
   14%, 52% { background: #fff; color: var(--rosa); text-shadow: none; transform: scale(1.05); }
   60%, 100% { background: var(--c); color: #fff; transform: none; } }
 @media (max-height: 700px) { .logo-pecas .lt { width: clamp(30px, 9.4vw, 42px); font-size: clamp(20px, 6.6vw, 30px); } }
+
+/* Pião */
+.tabuleiro.girado { transform: rotate(var(--giro)); }
+.tabuleiro.rodopiando { transition: transform 1.05s cubic-bezier(.2,.7,.3,1); }
+/* Terremoto */
+.tabuleiro.tremendo .tile { animation: tremeChao .16s var(--td, 0s) infinite alternate ease-in-out; }
+@keyframes tremeChao { from { transform: translate(calc(var(--tx) * -.4), calc(var(--ty) * -.4)) rotate(calc(var(--tr) * -.5)); }
+  to { transform: translate(var(--tx), var(--ty)) rotate(var(--tr)); } }
+.tabuleiro-wrap.chacoalha { animation: fxChacoalha .1s infinite alternate; }
+@keyframes fxChacoalha { from { transform: translate(-3px, 1px) rotate(-.6deg); } to { transform: translate(3px, -1px) rotate(.6deg); } }
+/* Neblina */
+.fx-neblina { pointer-events: none; z-index: 5; overflow: hidden; border-radius: 26px;
+  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); background: rgba(225, 225, 240, .55);
+  animation: fxNevoa 12s linear forwards; }
+@keyframes fxNevoa { 0% { opacity: 0; } 5% { opacity: 1; } 55% { opacity: .95; } 100% { opacity: 0; } }
+.fx-neblina .nuvem { position: absolute; aspect-ratio: 2 / 1; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255,255,255,.95), rgba(255,255,255,0) 70%); animation: fxVaga linear infinite alternate; }
+@keyframes fxVaga { from { transform: translateX(-12%); } to { transform: translateX(18%); } }
+/* Bolhas de sabão */
+.fx-bolhas { pointer-events: none; z-index: 5; overflow: visible; }
+.sabao { position: absolute; pointer-events: auto; border-radius: 50%; touch-action: none; cursor: pointer;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,0) 13%),
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.08) 55%, rgba(170,220,255,.55) 68%, rgba(255,170,240,.75) 74%, rgba(255,255,255,0) 76%),
+    radial-gradient(circle, rgba(236,246,255,.93), rgba(225,238,255,.86));
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+  box-shadow: inset 0 0 18px rgba(255,255,255,.7); animation: fxIncha .3s backwards, fxBoia var(--b, 3s) ease-in-out infinite alternate; }
+@keyframes fxIncha { from { transform: scale(.2); } }
+@keyframes fxBoia { from { translate: 0 -3px; } to { translate: 0 4px; } }
+.sabao.fxEstoura { animation: fxEstoura .25s forwards; pointer-events: none; }
+@keyframes fxEstoura { to { transform: scale(1.45); opacity: 0; } }

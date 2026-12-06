@@ -8,6 +8,11 @@ export const PODERES = {
   carmela: { nome: 'Carmela agitada', icone: '🐶', desc: 'A Carmela mastiga 10 letras por uns 10 segundos' },
   dracula: { nome: 'Drácula', icone: '🦇', desc: 'Uma nuvem de morcegos voa na frente das letras' },
   apagao: { nome: 'Apagão', icone: '🔦', desc: 'Apaga a luz: só dá pra ver as letras perto do dedo' },
+  piao: { nome: 'Pião', icone: '🌀', desc: 'O quadro rodopia e fica de lado ou de cabeça pra baixo' },
+  terremoto: { nome: 'Terremoto', icone: '🫨', desc: 'As letras tremem e escorregam do lugar' },
+  neblina: { nome: 'Neblina', icone: '🌫️', desc: 'Uma neblina embaça as letras e vai sumindo devagar' },
+  bolhas: { nome: 'Bolhas de sabão', icone: '🫧', desc: 'Bolhas grudam nas letras: estoure com um toque' },
+  relogio: { nome: 'Relógio maluco', icone: '⏰', desc: 'O relógio enlouquece e mostra o tempo errado' },
 };
 export const TIPOS = Object.keys(PODERES);
 
@@ -216,11 +221,102 @@ export function criarEfeitos(wrap, tab) {
     depois(tirar, 12800);
   }
 
-  const EFEITOS = { gelo, gosma, carmela, dracula, apagao };
+  const aviso = (txt, ms = 1800) => {
+    const a = camada('fx-aviso-solto fx-aviso-escuro'); a.textContent = txt;
+    depois(() => a.classList.add('some'), ms); depois(() => a.remove(), ms + 400);
+  };
+  const tabEl = () => tab.tileEl(0).parentElement;
+
+  // 6) Pião: o quadro rodopia e para de lado ou de cabeça pra baixo (as letras viram junto)
+  let giroAtivo = 0;
+  function piao() {
+    const alvo = [90, 180, 270][Math.floor(Math.random() * 3)];
+    som.sfx('whoosh');
+    const t = tabEl(); giroAtivo++;
+    t.classList.add('rodopiando'); t.style.setProperty('--giro-de', '0deg');
+    tab.travar(true); tab.girar(alvo + 720);
+    depois(() => { t.classList.remove('rodopiando'); tab.girar(alvo); tab.travar(false); }, 1100);
+    depois(() => {
+      som.sfx('whoosh'); t.classList.add('rodopiando'); tab.travar(true); tab.girar(0);
+      depois(() => { t.classList.remove('rodopiando'); if (!--giroAtivo) tab.girar(0); tab.travar(false); }, 1100);
+    }, 12000);
+  }
+
+  // 7) Terremoto: cada letra treme e escorrega (o lugar "de verdade" não muda)
+  function terremoto() {
+    const t = tabEl();
+    som.sfx('tremor'); depois(() => som.sfx('tremor'), 2800); depois(() => som.sfx('tremor'), 5600);
+    for (let i = 0; i < 36; i++) {
+      const e = tab.tileEl(i);
+      e.style.setProperty('--tx', rand(-9, 9).toFixed(1) + 'px'); e.style.setProperty('--ty', rand(-9, 9).toFixed(1) + 'px');
+      e.style.setProperty('--tr', rand(-14, 14).toFixed(0) + 'deg'); e.style.setProperty('--td', rand(0, .2).toFixed(2) + 's');
+    }
+    t.classList.add('tremendo'); wrap.classList.add('chacoalha');
+    const tirar = () => { t.classList.remove('tremendo'); wrap.classList.remove('chacoalha'); limpezas.delete(tirar); };
+    limpezas.add(tirar);
+    depois(tirar, 8500);
+  }
+
+  // 8) Neblina: tudo embaçado, clareando aos poucos
+  function neblina() {
+    som.sfx('whoosh');
+    const d = camada('fx-neblina');
+    for (let i = 0; i < 7; i++) {
+      const n = document.createElement('div'); n.className = 'nuvem';
+      n.style.cssText = `top:${rand(-10, 75).toFixed(0)}%;left:${rand(-30, 60).toFixed(0)}%;width:${rand(55, 95).toFixed(0)}%;animation-delay:${-rand(0, 8).toFixed(1)}s;animation-duration:${rand(6, 10).toFixed(1)}s`;
+      d.appendChild(n);
+    }
+    const tirar = () => { d.remove(); limpezas.delete(tirar); };
+    limpezas.add(tirar);
+    depois(tirar, 12000);
+  }
+
+  // 9) Bolhas de sabão: grudam em cima de letras; um toque estoura
+  function bolhas() {
+    const wb = wrap.getBoundingClientRect();
+    const alvos = embaralhar([...Array(36).keys()]).slice(0, 8);
+    const d = camada('fx-bolhas');
+    let estouradas = 0;
+    alvos.forEach((i, k) => depois(() => {
+      const tb = tab.tileEl(i).getBoundingClientRect(), tam = tb.width * 1.45;
+      const b = document.createElement('div'); b.className = 'sabao';
+      b.style.cssText = `left:${tb.left - wb.left + tb.width / 2 - tam / 2}px;top:${tb.top - wb.top + tb.height / 2 - tam / 2}px;width:${tam}px;height:${tam}px;--b:${rand(2.2, 3.4).toFixed(1)}s`;
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopPropagation();
+        if (b.classList.contains('estoura')) return;
+        b.classList.add('estoura'); som.sfx('bolha', estouradas++);
+        setTimeout(() => b.remove(), 260);
+      });
+      d.appendChild(b); som.sfx('bolha', k);
+    }, k * 140));
+    const tirar = () => { d.remove(); limpezas.delete(tirar); };
+    limpezas.add(tirar);
+    depois(() => d.querySelectorAll('.sabao').forEach(b => b.classList.add('estoura')), 20000);
+    depois(tirar, 20400);
+  }
+
+  // 10) Relógio maluco: só o relógio de quem foi atrapalhado mente (o tempo de verdade não muda)
+  let relogioAte = 0, relogioDesde = 0;
+  function relogio() {
+    relogioDesde = performance.now(); relogioAte = relogioDesde + 14000;
+    aviso('⏰ Relógio maluco!', 1400);
+    depois(() => { if (performance.now() >= relogioAte) aviso('😜 Era mentira!', 1600); }, 14100);
+  }
+
+  const EFEITOS = { gelo, gosma, carmela, dracula, apagao, piao, terremoto, neblina, bolhas, relogio };
   return {
+    // segundos que o relógio deve MOSTRAR (o maluco desconta rápido até quase zero e fica piscando ali)
+    relogio(seg) {
+      const agora = performance.now();
+      if (agora >= relogioAte) return seg;
+      const passou = (agora - relogioDesde) / 1000;
+      const falso = Math.round(seg - passou * 12);
+      return falso > 3 ? falso : 3 - (Math.floor(passou * 2) % 3);
+    },
     aplicar(tipo) { (EFEITOS[tipo] || dracula)(); },
     limpar() {
       timers.forEach(clearTimeout); timers.clear();
+      relogioAte = 0; giroAtivo = 0; tab.girar(0); tabEl().classList.remove('rodopiando', 'tremendo'); wrap.classList.remove('chacoalha');
       [...limpezas].forEach(fn => fn());
       wrap.querySelectorAll('.fx, .fx-dog').forEach(e => e.remove());
       mastigadas.forEach(i => tab.tileEl(i).classList.remove('mastigada', 'regenera'));

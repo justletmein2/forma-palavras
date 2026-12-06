@@ -264,6 +264,9 @@ export function sfx(kind, n = 0) {
     case 'moeda': note(sfxBus, 88 + (n % 3) * 2, t, 0.07, { type: 'square', vol: 0.07, cutoff: 4000 }); note(sfxBus, 95 + (n % 3) * 2, t + 0.06, 0.16, { type: 'square', vol: 0.07, cutoff: 4000 }); break;
     case 'trofeu': [[83, 0], [88, 0.09], [95, 0.18]].forEach(([m, d]) => note(sfxBus, m, t + d, 0.5, { type: 'sine', vol: 0.18 }));
       note(sfxBus, 76, t + 0.18, 0.6, { type: 'triangle', vol: 0.12 }); break;
+    case 'bolha': note(sfxBus, 70 + n * 3, t, 0.05, { type: 'sine', vol: 0.22, glide: 14 }); ruido(t, 0.03, 3000, 0.12, 'highpass'); break;
+    case 'tremor': for (let i = 0; i < 14; i++) ruido(t + i * 0.07, 0.12, 90 + Math.random() * 60, 0.5, 'lowpass');
+      note(sfxBus, 31, t, 1.1, { type: 'sawtooth', vol: 0.14, cutoff: 160 }); break;
     case 'join':note(sfxBus, 76, t, 0.1, { type: 'sine', vol: 0.2 }); note(sfxBus, 83, t + 0.08, 0.14, { type: 'sine', vol: 0.2 }); break;
   }
 }
