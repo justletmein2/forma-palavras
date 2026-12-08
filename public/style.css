@@ -638,8 +638,10 @@ html[data-tema="escuro"] { --papel: #262046; --tinta: #f1ecff; --escuro-txt: #2b
 
 /* espectador */
 .aviso-espectador { background: var(--amarelo); color: #2b1d5c; font-weight: 800; font-size: 15px; text-align: center; border-radius: 14px; padding: 6px 10px; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
-#telaJogo.assistindo .bolha-wrap { display: none; }
-#telaJogo.assistindo .meus-pontos, #telaJogo.assistindo .achadas-wrap { display: none; }
+#telaJogo.assistindo .meus-pontos { display: none; }
+#telaJogo.assistindo .chip-jog { cursor: pointer; }
+#telaJogo.assistindo .chip-jog.seguido { box-shadow: 0 0 0 3px var(--amarelo); }
+.aviso-espectador small { display: block; font-size: 12px; font-weight: 600; opacity: .85; margin-top: 2px; }
 #telaJogo.assistindo .tabuleiro { filter: saturate(.8); }
 
 /* aviso pra abrir no navegador */

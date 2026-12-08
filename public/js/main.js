@@ -651,7 +651,7 @@ $('btnConfigSala').onclick = () => { if (S.modo === 'online' && souHost()) net.a
 // PARTIDA
 // =====================================================================
 const tab = criarTabuleiro($('tabuleiro'), {
-  onChange: txt => { if (txt) { limparBolha(); $('bolha').textContent = txt; } },
+  onChange: txt => { if (txt) { limparBolha(); $('bolha').textContent = txt; } mandarTraco(); },
   onTile: (n, voltou) => { som.sfx('tile', n); if (n === 1 && !voltou) S.ultimaTentativa = agora(); },
   onSubmit: enviarPalavra,
 });
@@ -738,6 +738,63 @@ function receberPoder(tipo, quem) {
 }
 
 let bolhaT;
+// ---------- ao vivo pro espectador ----------
+// Só quando tem alguém assistindo: cada um manda o traço que está fazendo e o resultado da última tentativa.
+function haEspectador() {
+  if (S.modo !== 'online' || S.espectador || S.fase !== 'jogando') return false;
+  return Object.entries(S.players || {}).some(([id, p]) => id !== net.meuId() && p.online && p.round !== S.round);
+}
+let tracoT = null, tracoUlt = 0;
+function mandarTraco() {
+  if (!haEspectador()) return;
+  clearTimeout(tracoT);
+  const vai = () => { tracoUlt = Date.now(); net.atualizarEu(S.code, { traco: tab.caminho().join(',') }).catch(() => {}); };
+  const falta = 150 - (Date.now() - tracoUlt);
+  if (falta <= 0) vai(); else tracoT = setTimeout(vai, falta);
+}
+function mandarTentativa(texto, tipo, caminho) {
+  if (!haEspectador()) return;
+  clearTimeout(tracoT); tracoUlt = Date.now();
+  net.atualizarEu(S.code, { traco: '', ultima: { w: texto, tipo, c: caminho.join(','), t: Date.now() } }).catch(() => {});
+}
+
+// espectador: acompanha um jogador (toca no nome dele no placar pra trocar)
+function seguido() {
+  const js = jogadoresDaRodada().sort((a, b) => (b.count || 0) - (a.count || 0));
+  return js.find(p => p.id === S.seguindo) || js[0] || null;
+}
+function atualizarEspectador() {
+  if (!S.espectador || S.fase !== 'jogando') return;
+  const p = seguido();
+  if (!p) return;
+  const lista = Object.keys(p.words || {});
+  if (S.seguindoMostrado !== p.id) { // trocou de pessoa: refaz a lista
+    S.seguindoMostrado = p.id; S.vistas = new Set(lista); S.ultimaVista = p.ultima?.t || 0;
+    $('achadas').innerHTML = lista.map(w => `<span class="palavra">${esc(exibir(w))}<sup>+${p.words[w]}</sup></span>`).join('');
+    $('seguindoNome').textContent = p.name;
+    limparBolha();
+  } else {
+    lista.filter(w => !S.vistas.has(w)).forEach(w => {
+      S.vistas.add(w);
+      const chip = document.createElement('span'); chip.className = 'palavra';
+      chip.innerHTML = `${esc(exibir(w))}<sup>+${p.words[w]}</sup>`; $('achadas').prepend(chip);
+    });
+  }
+  $('qtdAchadas').textContent = lista.length;
+  const u = p.ultima;
+  if (u && u.t > (S.ultimaVista || 0)) { // acabou de tentar uma palavra
+    S.ultimaVista = u.t;
+    const cam = String(u.c || '').split(',').filter(Boolean).map(Number);
+    bolha(u.w, u.tipo, 1300); tab.espelhar([]); if (cam.length) tab.piscar(cam, u.tipo);
+    S.tracoVisto = '';
+  } else if ((p.traco || '') !== S.tracoVisto) { // está traçando
+    S.tracoVisto = p.traco || '';
+    const cam = S.tracoVisto.split(',').filter(Boolean).map(Number);
+    tab.espelhar(cam);
+    if (cam.length) { limparBolha(); $('bolha').textContent = cam.map(i => S.grid[i]).join(''); }
+  }
+}
+
 function limparBolha() { clearTimeout(bolhaT); const b = $('bolha'); b.className = 'bolha'; b.textContent = ''; }
 function bolha(texto, tipo, ms = 900) {
   const b = $('bolha'); clearTimeout(bolhaT);
@@ -765,7 +822,7 @@ async function iniciarRodada(m) {
     round: m.round, grid: m.grid, startAt: m.startAt, dur: m.dur || DURACAO, family: !!m.family,
     achadas: new Map(), score: 0, fase: 'contagem', ultimaContagem: null, recap: null, passoAtual: -1, ganhos: null,
     possiveis: null, ultimaTentativa: 0, dicaPalavra: null, dicaNivel: 0,
-    atrapalhar: !!m.atrapalhar, semVerbos: !!m.semVerbos, minLetras: minLetrasDe(m), semDicas: !!m.semDicas, ataquesVistos: new Set(), poderVisto: null, concedido: null, espectador,
+    atrapalhar: !!m.atrapalhar, semVerbos: !!m.semVerbos, minLetras: minLetrasDe(m), semDicas: !!m.semDicas, ataquesVistos: new Set(), poderVisto: null, concedido: null, espectador, seguindoMostrado: null, tracoVisto: '', ultimaVista: 0,
   });
   fx.limpar(); fecharEscolha();
   if (S.semVerbos) loadVerbos().catch(() => toast('Não consegui baixar a lista de verbos. Verifique a internet.', 4000));
@@ -783,7 +840,7 @@ async function iniciarRodada(m) {
     });
     toast('Você voltou pra partida! Suas palavras estão salvas 👍');
   } else if (S.modo === 'online' && !espectador) {
-    net.atualizarEu(S.code, { ...meuPublico(), round: S.round, score: 0, count: 0, words: null, online: true }).catch(() => {});
+    net.atualizarEu(S.code, { ...meuPublico(), round: S.round, score: 0, count: 0, words: null, traco: null, ultima: null, online: true }).catch(() => {});
   }
   $('meusPontos').textContent = S.score;
   $('qtdAchadas').textContent = S.achadas.size;
@@ -821,18 +878,19 @@ function darDica(t) {
 function enviarPalavra(letras, caminho) {
   if (S.fase !== 'jogando') return;
   S.ultimaTentativa = agora();
-  if (letras.length < 3) { if (letras.length === 2) { bolha(letras, 'erro'); som.sfx('bad'); } return; }
+  if (letras.length < 3) { if (letras.length === 2) { bolha(letras, 'erro'); som.sfx('bad'); } mandarTentativa(letras.length === 2 ? letras : '', 'erro', letras.length === 2 ? caminho : []); return; }
   const plain = semAcento(letras.toLowerCase());
   const r = lookup(plain, S.family, S.semVerbos, S.minLetras || 3);
-  if (!r) { bolha(letras, 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); return; }
-  if (r.blocked === 'curta') { bolha('🐘 ' + r.word.toUpperCase(), 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast(`Nessa rodada só valem palavras com ${S.minLetras} letras ou mais!`); return; }
-  if (r.blocked === 'verbo') { bolha('🚫 ' + r.word.toUpperCase(), 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast('Rodada sem verbos: essa é verbo!'); return; }
-  if (r.blocked) { bolha('🙈 ' + letras, 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast('No modo família essa não vale!'); return; }
-  if (S.achadas.has(r.plain)) { bolha(r.word.toUpperCase() + ' já foi!', 'rep'); tab.piscar(caminho, 'rep'); som.sfx('repeat'); return; }
+  if (!r) { bolha(letras, 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); mandarTentativa(letras, 'erro', caminho); return; }
+  if (r.blocked === 'curta') { bolha('🐘 ' + r.word.toUpperCase(), 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast(`Nessa rodada só valem palavras com ${S.minLetras} letras ou mais!`); mandarTentativa('🐘 ' + r.word.toUpperCase(), 'erro', caminho); return; }
+  if (r.blocked === 'verbo') { bolha('🚫 ' + r.word.toUpperCase(), 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast('Rodada sem verbos: essa é verbo!'); mandarTentativa('🚫 ' + r.word.toUpperCase(), 'erro', caminho); return; }
+  if (r.blocked) { bolha('🙈 ' + letras, 'erro'); tab.piscar(caminho, 'erro'); som.sfx('bad'); toast('No modo família essa não vale!'); mandarTentativa('🙈 ' + letras, 'erro', caminho); return; }
+  if (S.achadas.has(r.plain)) { bolha(r.word.toUpperCase() + ' já foi!', 'rep'); tab.piscar(caminho, 'rep'); som.sfx('repeat'); mandarTentativa(r.word.toUpperCase() + ' já foi!', 'rep', caminho); return; }
   const pts = pontos(r.plain.length);
   S.achadas.set(r.plain, pts); S.score += pts;
   if (r.plain === S.dicaPalavra) { S.dicaPalavra = null; S.dicaNivel = 0; tab.dica([]); }
   bolha(`${r.word.toUpperCase()} +${pts}`, 'ok');
+  mandarTentativa(`${r.word.toUpperCase()} +${pts}`, 'ok', caminho);
   tab.piscar(caminho, 'ok');
   som.sfx(r.plain.length >= 6 ? 'big' : 'good', r.plain.length - 3);
   if (navigator.vibrate) navigator.vibrate(r.plain.length >= 6 ? [20, 40, 30] : 15);
@@ -851,9 +909,16 @@ function desenharPlacarVivo() {
   const js = jogadoresDaRodada().map(p => p.id === net.meuId() ? { ...p, count: S.achadas.size } : p)
     .sort((a, b) => (b.count || 0) - (a.count || 0));
   // Durante a partida só mostra QUANTAS palavras cada um achou: os pontos (com exclusivas em dobro) ficam pro final.
-  el.innerHTML = js.map(p => `<span class="chip-jog ${p.id === net.meuId() ? 'eu' : ''}">
+  const seg = S.espectador ? seguido()?.id : null;
+  el.innerHTML = js.map(p => `<span class="chip-jog ${p.id === net.meuId() ? 'eu' : ''} ${p.id === seg ? 'seguido' : ''}" data-id="${esc(p.id)}">
     ${avatarSVG(p.look, 28)}${esc(p.name)} <b>${p.count || 0}</b></span>`).join('');
+  atualizarEspectador();
 }
+$('placarVivo').addEventListener('click', e => {
+  const c = e.target.closest('.chip-jog');
+  if (!c || !S.espectador) return;
+  S.seguindo = c.dataset.id; desenharPlacarVivo();
+});
 
 // ---------- relógio ----------
 function tique() {

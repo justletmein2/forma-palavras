@@ -101,6 +101,15 @@ export function criarTabuleiro(el, { onChange, onSubmit, onTile }) {
     setGrid(g) { grid = g; tiles.forEach((t, i) => { t.firstChild.textContent = g[i] || ''; }); },
     segurando() { return ativo; },
     tileEl(i) { return tiles[i]; },
+    caminho() { return path.slice(); },
+    // espectador: desenha o traço de outra pessoa (sem mexer no próprio dedo)
+    espelhar(idx) {
+      if (ativo) return;
+      tiles.forEach((t, i) => t.classList.toggle('on', idx.includes(i)));
+      tiles.forEach(t => t.classList.remove('ultimo'));
+      if (idx.length) tiles[idx[idx.length - 1]].classList.add('ultimo');
+      linha.setAttribute('points', idx.map(i => `${(i % N) * 100 + 50},${Math.floor(i / N) * 100 + 50}`).join(' '));
+    },
     girar(graus) { giro = ((graus % 360) + 360) % 360; el.style.setProperty('--giro', giro + 'deg'); el.classList.toggle('girado', !!giro); },
     ocultar(set) { ocultas = new Set(set); },
     cancelar() { if (ativo) { ativo = false; path = []; desenhar(); } },
