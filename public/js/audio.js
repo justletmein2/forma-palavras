@@ -17,9 +17,36 @@ export function unlockAudio() {
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? 0.32 : 0; musicBus.connect(master);
     sfxBus = ctx.createGain(); sfxBus.gain.value = sfxOn ? 0.6 : 0; sfxBus.connect(master);
+    // parou sozinho com a página aberta? tenta religar (no Android costuma funcionar sem toque)
+    ctx.onstatechange = () => { if (ctx.state !== 'running' && !document.hidden) setTimeout(acordarAudio, 300); };
     prepararFaixa();
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  acordarAudio();
+}
+
+// O celular às vezes pausa o áudio do jogo (tela apagou, trocou de app, chegou notificação ou ligação).
+// O Web Audio fica "suspended" (ou "interrupted" no iPhone) e tudo fica mudo até alguém religar.
+// Antes só o 1º toque e o botão de música religavam; agora qualquer toque, a volta pra aba
+// e o relógio da partida tentam religar sozinhos.
+let ultimaTentativa = 0;
+function acordarAudio() {
+  if (!ctx) return;
+  if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+  // a música gravada pode ter sido pausada pelo sistema enquanto devia tocar
+  if (faixa && faixaTocando && faixa.paused && !faixa.ended) faixa.play().catch(() => {});
+}
+function acordarDeVezEmQuando() {
+  const agora = performance.now();
+  if (agora - ultimaTentativa < 1000) return;
+  ultimaTentativa = agora;
+  acordarAudio();
+}
+if (typeof document !== 'undefined') {
+  // pointerup/touchend/keydown contam como "toque do usuário" pro navegador liberar o som
+  ['pointerup', 'touchend', 'keydown'].forEach(ev =>
+    document.addEventListener(ev, () => { if (ctx) acordarAudio(); }, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) acordarAudio(); });
+  window.addEventListener('pageshow', () => acordarAudio());
 }
 
 // ---------- música gravada da partida ----------
@@ -44,6 +71,7 @@ function prepararFaixa() {
 const faixaPronta = () => faixa && faixa.readyState >= 3 && !faixa.error;
 // Chamado a cada instante da partida com os segundos desde o "JÁ!"
 export function sincronizarPartida(seg) {
+  if (ctx && (ctx.state !== 'running' || faixaTocando && faixa?.paused)) acordarDeVezEmQuando();
   if (!faixa || !ctx || musica !== MUSICAS.partida && musica !== SILENCIO) return;
   if (!faixaTocando) {
     if (!faixaPronta() || seg >= faixa.duration - 1) return; // ainda baixando: segue o sintetizador

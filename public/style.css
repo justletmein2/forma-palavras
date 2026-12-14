@@ -341,6 +341,7 @@ html[data-tema="escuro"] { --papel: #262046; --tinta: #f1ecff; --escuro-txt: #2b
 [data-tema="escuro"] .xp { background: #3b3266; }
 [data-tema="escuro"] .toast { background: #0d0a1c; color: #fff; }
 [data-tema="escuro"] .selo { background: #120e26; }
+[data-tema="escuro"] .selo-modo { background: #332a5e; } /* regras da sala acima do tabuleiro: fundo claro + letra amarela ficava ilegível */
 [data-tema="escuro"] .rc.exclusiva, [data-tema="escuro"] .rc.campeao,
 [data-tema="escuro"] .rc.exclusiva .palavra-grande, [data-tema="escuro"] .rc.campeao .nome-grande { color: var(--escuro-txt); }
 [data-tema="escuro"] .rc.campeao .lugar { color: #8a5d00; }
